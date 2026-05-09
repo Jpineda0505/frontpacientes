@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión de Pacientes</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ── HEADER ── -->
+  <header class="header">
+    <div class="header-content">
+      <div class="header-title">
+        <span class="header-icon">🏥</span>
+        <h1>Gestión de Pacientes</h1>
+      </div>
+      <button class="btn btn-primary" onclick="openModal()">+ Nuevo Paciente</button>
+    </div>
+  </header>
+
+  <!-- ── FILTROS ── -->
+  <section class="filters-bar">
+    <input
+      type="text"
+      id="searchInput"
+      class="filter-input"
+      placeholder="Buscar por nombre o ID..."
+      oninput="filterPatients()"
+    />
+    <select id="statusFilter" class="filter-select" onchange="filterPatients()">
+      <option value="">Todos los estados</option>
+      <option value="En espera">En espera</option>
+      <option value="Atendido">Atendido</option>
+      <option value="Derivado">Derivado</option>
+    </select>
+    <select id="severityFilter" class="filter-select" onchange="filterPatients()">
+      <option value="">Todos los niveles</option>
+      <option value="1">Nivel 1 – Muy leve</option>
+      <option value="2">Nivel 2 – Leve</option>
+      <option value="3">Nivel 3 – Moderado</option>
+      <option value="4">Nivel 4 – Grave</option>
+      <option value="5">Nivel 5 – Crítico</option>
+    </select>
+    <button class="btn btn-outline" onclick="loadPatients()">Recargar</button>
+  </section>
+
+  <!-- ── TOAST NOTIFICACIONES ── -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- ── ÁREA PRINCIPAL ── -->
+  <main class="main">
+    <div id="loadingSpinner" class="loading-state">
+      <div class="spinner"></div>
+      <p>Cargando pacientes…</p>
+    </div>
+    <div id="emptyState" class="empty-state hidden">
+      <span class="empty-icon">📋</span>
+      <p>No se encontraron pacientes.</p>
+    </div>
+    <div id="patientsGrid" class="patients-grid"></div>
+  </main>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!-- MODAL CREAR / EDITAR PACIENTE             -->
+  <!-- ══════════════════════════════════════════ -->
+  <div id="modal" class="modal-overlay hidden" onclick="handleOverlayClick(event)">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="modalTitle">Nuevo Paciente</h2>
+        <button class="btn-close" onclick="closeModal()" title="Cerrar">&times;</button>
+      </div>
+
+      <!-- Error general del servidor -->
+      <div id="formError" class="form-error hidden"></div>
+
+      <form id="patientForm" onsubmit="submitForm(event)" novalidate>
+
+        <!-- Solo visible al EDITAR (el backend genera el ID y la fecha al crear) -->
+        <div id="field-idPaciente" class="form-row hidden">
+          <div class="form-group" style="grid-column:1/-1">
+            <label for="idPaciente">ID Paciente</label>
+            <input type="text" id="idPaciente" name="idPaciente" placeholder="PAC-2026-001" />
+            <span class="field-error" id="err-idPaciente"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="nombrePaciente">Nombre del Paciente</label>
+          <input type="text" id="nombrePaciente" name="nombrePaciente" placeholder="Nombre completo" />
+          <span class="field-error" id="err-nombrePaciente"></span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="nivelGravedad">Nivel de Gravedad</label>
+            <select id="nivelGravedad" name="nivelGravedad">
+              <option value="">Seleccionar</option>
+              <option value="1">1 – Muy Leve</option>
+              <option value="2">2 – Leve</option>
+              <option value="3">3 – Moderado</option>
+              <option value="4">4 – Grave</option>
+              <option value="5">5 – Crítico</option>
+            </select>
+            <span class="field-error" id="err-nivelGravedad"></span>
+          </div>
+          <div class="form-group">
+            <label for="carnetMedico">Carnet Médico</label>
+            <select id="carnetMedico" name="carnetMedico">
+              <option value="">Seleccionar</option>
+              <option value="MED-1010">MED-1010</option>
+              <option value="MED-2020">MED-2020</option>
+              <option value="MED-3030">MED-3030</option>
+              <option value="MED-4040">MED-4040</option>
+              <option value="MED-5050">MED-5050</option>
+            </select>
+            <span class="field-error" id="err-carnetMedico"></span>
+          </div>
+        </div>
+
+        <!-- Solo visible al EDITAR (al crear el estado es siempre "En espera") -->
+        <div id="field-estado" class="form-group hidden">
+          <label for="estado">Estado</label>
+          <select id="estado" name="estado">
+            <option value="">Seleccionar</option>
+            <option value="En espera">En espera</option>
+            <option value="Atendido">Atendido</option>
+            <option value="Derivado">Derivado</option>
+          </select>
+          <span class="field-error" id="err-estado"></span>
+        </div>
+
+        <!-- Solo visible al EDITAR -->
+        <div id="field-fechaIngreso" class="form-group hidden">
+          <label for="fechaIngreso">Fecha de Ingreso</label>
+          <input type="datetime-local" id="fechaIngreso" name="fechaIngreso" />
+          <span class="field-error" id="err-fechaIngreso"></span>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="submitBtn">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!-- MODAL CONFIRMAR ELIMINACIÓN              -->
+  <!-- ══════════════════════════════════════════ -->
+  <div id="deleteModal" class="modal-overlay hidden" onclick="handleDeleteOverlayClick(event)">
+    <div class="modal-box modal-small">
+      <div class="modal-header">
+        <h2>Confirmar eliminación</h2>
+        <button class="btn-close" onclick="closeDeleteModal()">&times;</button>
+      </div>
+      <p class="delete-message">
+        ¿Deseas eliminar al paciente <strong id="deletePatientName"></strong>?
+        Esta acción no se puede deshacer.
+      </p>
+      <div id="deleteError" class="form-error hidden"></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeDeleteModal()">Cancelar</button>
+        <button class="btn btn-danger" id="confirmDeleteBtn" onclick="confirmDelete()">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
